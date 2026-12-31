@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin | Liliveth Studio</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --ink: #30272b;
+      --muted: #81757a;
+      --pink: #b96d83;
+      --pink-dark: #914d63;
+      --paper: #fffaf8;
+      --line: #eadde1;
+      --danger: #b43d4b;
+      --good: #34765b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px 14px 48px;
+      background: #f7eff1; color: var(--ink);
+      font-family: Arial, sans-serif;
+    }
+    .wrap { width: 100%; max-width: 920px; margin: auto; }
+    header { text-align: center; margin: 8px 0 24px; }
+    header h1 { margin: 0 0 7px; font-family: Georgia, serif; font-weight: 500; }
+    header p { margin: 0; color: var(--muted); font-size: 14px; }
+    .panel {
+      background: var(--paper); border: 1px solid var(--line);
+      border-radius: 16px; padding: 20px; margin: 16px 0;
+      box-shadow: 0 5px 22px rgba(75, 40, 53, .05);
+    }
+    h2 { margin: 0 0 16px; font-size: 19px; }
+    label { display: block; margin: 12px 0 6px; font-size: 13px; font-weight: 700; }
+    input, textarea, select {
+      width: 100%; padding: 11px 12px; border: 1px solid var(--line);
+      border-radius: 9px; background: white; color: var(--ink); font: inherit;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+    .full { grid-column: 1 / -1; }
+    button {
+      border: 0; border-radius: 9px; padding: 11px 15px;
+      background: var(--pink); color: white; font-weight: 700;
+      cursor: pointer; margin: 12px 8px 0 0;
+    }
+    button:hover { background: var(--pink-dark); }
+    button.secondary { background: #e9dce1; color: var(--ink); }
+    button.danger { background: var(--danger); }
+    button:disabled { opacity: .55; cursor: wait; }
+    .hint { color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .message { margin-top: 12px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+    .message.error { color: var(--danger); }
+    .message.success { color: var(--good); }
+    .topline { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .product {
+      border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+      display: grid; grid-template-columns: 76px 1fr; gap: 12px; margin: 10px 0;
+      align-items: center;
+    }
+    .product img { width: 76px; height: 76px; object-fit: cover; border-radius: 8px; background: #f1e8eb; }
+    .product h3 { margin: 0 0 5px; font-size: 15px; }
+    .product p { margin: 3px 0; color: var(--muted); font-size: 12px; }
+    .product-actions button { padding: 8px 10px; font-size: 12px; }
+    #app { display: none; }
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+      .panel { padding: 16px; }
+      body { padding-left: 10px; padding-right: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>Liliveth Studio</h1>
+      <p>Halaman pengelolaan katalog</p>
+    </header>
+
+    <section class="panel" id="loginPanel">
+      <h2>Login Admin</h2>
+      <label for="email">Email admin</label>
+      <input id="email" type="email" autocomplete="username" placeholder="Email akun admin">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="Password akun admin">
+      <button id="loginBtn" type="button">Login</button>
+      <div id="loginMessage" class="message"></div>
+      <p class="hint">Gunakan akun admin yang sudah dibuat di Supabase. Jangan bagikan password kepada siapa pun.</p>
+    </section>
+
+    <section id="app">
+      <section class="panel">
+        <div class="topline">
+          <h2>Tambah / Edit Produk</h2>
+          <button id="logoutBtn" class="secondary" type="button">Logout</button>
+        </div>
+        <form id="productForm">
+          <input id="productId" type="hidden">
+          <div class="grid">
+            <div>
+              <label for="name">Nama produk *</label>
+              <input id="name" required>
+            </div>
+            <div>
+              <label for="code">Kode produk</label>
+              <input id="code">
+            </div>
+            <div>
+              <label for="category">Kategori</label>
+              <input id="category">
+            </div>
+            <div>
+              <label for="mood">Tema / mood</label>
+              <input id="mood">
+            </div>
+            <div>
+              <label for="price">Harga (angka rupiah)</label>
+              <input id="price" type="number" min="0" step="1" value="0">
+            </div>
+            <div>
+              <label for="color">Warna</label>
+              <input id="color">
+            </div>
+            <div>
+              <label for="photo_count">Jumlah foto</label>
+              <input id="photo_count" type="number" min="0" step="1" value="1">
+            </div>
+            <div>
+              <label for="size">Ukuran</label>
+              <input id="size">
+            </div>
+            <div>
+              <label for="status">Status</label>
+              <select id="status">
+                <option value="active">active</option>
+                <option value="inactive">inactive</option>
+              </select>
+            </div>
+            <div class="full">
+              <label for="description">Deskripsi</label>
+              <textarea id="description"></textarea>
+            </div>
+            <div class="full">
+              <label for="imageFile">Upload gambar produk (opsional)</label>
+              <input id="imageFile" type="file" accept="image/*">
+              <p class="hint">Jika memilih gambar baru, gambar akan diunggah ke bucket product-images. Jika tidak memilih, URL gambar lama akan tetap dipakai saat mengedit.</p>
+            </div>
+            <div class="full">
+              <label for="image_url">URL gambar (opsional)</label>
+              <input id="image_url" type="url" placeholder="Terisi otomatis setelah upload, atau tempel URL gambar">
+            </div>
+          </div>
+          <button id="saveBtn" type="submit">Simpan Produk</button>
+          <button id="resetBtn" class="secondary" type="button">Kosongkan Form</button>
+          <div id="formMessage" class="message"></div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="topline">
+          <h2>Daftar Produk</h2>
+          <button id="refreshBtn" class="secondary" type="button">Muat ulang</button>
+        </div>
+        <div id="productList"><p class="hint">Memuat produk...</p></div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    /*
+      PENTING:
+      1. Ganti SUPABASE_URL dan SUPABASE_ANON_KEY dengan nilai dari project Supabase milikmu.
+      2. Ganti ADMIN_UID dengan User UID akun admin yang sudah kamu buat.
+      3. Gunakan anon/publishable key saja. JANGAN pernah memasukkan service_role key ke halaman ini.
+      Jangan kirim nilai-nilai ini ke chat atau orang lain.
+    */
+    const SUPABASE_URL = "https://nbtbditiityegodbiqhu.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_L0r9H-Tq_RRT5UTtjyv4Dg_VQwEeU2T";
+    const ADMIN_UID = "e156550c-1648-4b24-82bb-069a6df01a09";
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const $ = (id) => document.getElementById(id);
+    const showMessage = (id, message, type = "") => {
+      const el = $(id);
+      el.textContent = message || "";
+      el.className = "message " + type;
+    };
+
+    function isConfigReady() {
+      return !SUPABASE_URL.includes("TEMPEL_") &&
+             !SUPABASE_ANON_KEY.includes("TEMPEL_") &&
+             !ADMIN_UID.includes("TEMPEL_");
+    }
+
+    function checkAdmin(user) {
+      return Boolean(user && user.id === ADMIN_UID);
+    }
+
+    async function showAdminApp() {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if (!checkAdmin(user)) {
+        await supabaseClient.auth.signOut();
+        $("loginPanel").style.display = "block";
+        $("app").style.display = "none";
+        showMessage("loginMessage", "Akun ini tidak terdaftar sebagai admin yang diizinkan.", "error");
+        return;
+      }
+      $("loginPanel").style.display = "none";
+      $("app").style.display = "block";
+      await loadProducts();
+    }
+
+    async function login() {
+      if (!isConfigReady()) {
+        showMessage("loginMessage", "Konfigurasi belum diisi. Isi tiga nilai di bagian CONFIG pada script terlebih dahulu.", "error");
+        return;
+      }
+      const email = $("email").value.trim();
+      const password = $("password").value;
+      if (!email || !password) {
+        showMessage("loginMessage", "Masukkan email dan password admin.", "error");
+        return;
+      }
+      $("loginBtn").disabled = true;
+      showMessage("loginMessage", "Sedang login...");
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      $("loginBtn").disabled = false;
+      if (error) {
+        showMessage("loginMessage", "Login gagal: " + error.message, "error");
+        return;
+      }
+      await showAdminApp();
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      $("app").style.display = "none";
+      $("loginPanel").style.display = "block";
+      $("password").value = "";
+      showMessage("loginMessage", "Kamu sudah logout.", "success");
+    }
+
+    function resetForm() {
+      $("productForm").reset();
+      $("productId").value = "";
+      $("price").value = "0";
+      $("photo_count").value = "1";
+      $("status").value = "active";
+      $("image_url").value = "";
+      $("imageFile").value = "";
+      $("saveBtn").textContent = "Simpan Produk";
+      showMessage("formMessage", "");
+    }
+
+    function safeText(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    async function loadProducts() {
+      $("productList").innerHTML = '<p class="hint">Memuat produk...</p>';
+      const { data, error } = await supabaseClient
+        .from("products")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        $("productList").innerHTML = "";
+        showMessage("formMessage", "Gagal memuat produk: " + error.message, "error");
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        $("productList").innerHTML = '<p class="hint">Belum ada produk di database.</p>';
+        return;
+      }
+
+      $("productList").innerHTML = data.map((product) => {
+        const image = product.image_url
+          ? `<img src="${safeText(product.image_url)}" alt="">`
+          : '<img src="" alt="Belum ada gambar">';
+        return `
+          <article class="product">
+            ${image}
+            <div>
+              <h3>${safeText(product.name || "Tanpa nama")}</h3>
+              <p>Kode: ${safeText(product.code || "-")} · Harga: Rp${Number(product.price || 0).toLocaleString("id-ID")}</p>
+              <p>Kategori: ${safeText(product.category || "-")} · Status: ${safeText(product.status || "-")}</p>
+              <div class="product-actions">
+                <button type="button" data-edit="${safeText(product.id)}">Edit</button>
+                <button type="button" class="danger" data-delete="${safeText(product.id)}">Hapus</button>
+              </div>
+            </div>
+          </article>`;
+      }).join("");
+
+      $("productList").querySelectorAll("[data-edit]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const product = data.find((item) => String(item.id) === button.dataset.edit);
+          if (product) editProduct(product);
+        });
+      });
+      $("productList").querySelectorAll("[data-delete]").forEach((button) => {
+        button.addEventListener("click", () => deleteProduct(button.dataset.delete));
+      });
+    }
+
+    function editProduct(product) {
+      $("productId").value = product.id ?? "";
+      ["name", "code", "category", "mood", "price", "color", "photo_count", "size", "description", "image_url"].forEach((key) => {
+        $(key).value = product[key] ?? "";
+      });
+      $("status").value = product.status || "active";
+      $("imageFile").value = "";
+      $("saveBtn").textContent = "Simpan Perubahan";
+      showMessage("formMessage", "Mode edit: " + (product.name || "produk"), "success");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function uploadImage(file) {
+      const extension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const filePath = `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
+      const { error } = await supabaseClient.storage
+        .from("product-images")
+        .upload(filePath, file, { cacheControl: "3600", upsert: false });
+
+      if (error) throw error;
+
+      const { data } = supabaseClient.storage.from("product-images").getPublicUrl(filePath);
+      return data.publicUrl;
+    }
+
+    async function saveProduct(event) {
+      event.preventDefault();
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if (!checkAdmin(user)) {
+        showMessage("formMessage", "Sesi admin tidak valid. Silakan login ulang.", "error");
+        return;
+      }
+
+      $("saveBtn").disabled = true;
+      showMessage("formMessage", "Sedang menyimpan...");
+      try {
+        let imageUrl = $("image_url").value.trim();
+        const file = $("imageFile").files[0];
+        if (file) imageUrl = await uploadImage(file);
+
+        const product = {
+          name: $("name").value.trim(),
+          code: $("code").value.trim(),
+          category: $("category").value.trim(),
+          mood: $("mood").value.trim(),
+          price: Number($("price").value || 0),
+          color: $("color").value.trim(),
+          photo_count: Number($("photo_count").value || 0),
+          size: $("size").value.trim(),
+          description: $("description").value.trim(),
+          image_url: imageUrl,
+          status: $("status").value
+        };
+
+        if (!product.name) throw new Error("Nama produk wajib diisi.");
+        if (!Number.isFinite(product.price) || product.price < 0) throw new Error("Harga harus berupa angka 0 atau lebih.");
+        if (!Number.isFinite(product.photo_count) || product.photo_count < 0) throw new Error("Jumlah foto harus berupa angka 0 atau lebih.");
+
+        const id = $("productId").value;
+        let result;
+        if (id) {
+          result = await supabaseClient.from("products").update(product).eq("id", id);
+        } else {
+          result = await supabaseClient.from("products").insert(product);
+        }
+        if (result.error) throw result.error;
+
+        showMessage("formMessage", id ? "Produk berhasil diperbarui." : "Produk berhasil ditambahkan.", "success");
+        resetForm();
+        await loadProducts();
+      } catch (error) {
+        showMessage("formMessage", "Gagal menyimpan: " + (error.message || "Terjadi kesalahan."), "error");
+      } finally {
+        $("saveBtn").disabled = false;
+      }
+    }
+
+    async function deleteProduct(id) {
+      if (!window.confirm("Yakin ingin menghapus produk ini? Tindakan ini tidak bisa dibatalkan.")) return;
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if (!checkAdmin(user)) {
+        showMessage("formMessage", "Sesi admin tidak valid. Silakan login ulang.", "error");
+        return;
+      }
+      const { error } = await supabaseClient.from("products").delete().eq("id", id);
+      if (error) {
+        showMessage("formMessage", "Gagal menghapus: " + error.message, "error");
+        return;
+      }
+      showMessage("formMessage", "Produk berhasil dihapus.", "success");
+      await loadProducts();
+    }
+
+    $("loginBtn").addEventListener("click", login);
+    $("logoutBtn").addEventListener("click", logout);
+    $("productForm").addEventListener("submit", saveProduct);
+    $("resetBtn").addEventListener("click", resetForm);
+    $("refreshBtn").addEventListener("click", loadProducts);
+
+    if (!isConfigReady()) {
+      showMessage("loginMessage", "Halaman sudah dibuat. Isi konfigurasi Supabase dan UID admin di bagian CONFIG pada script sebelum login.", "error");
+    } else {
+      supabaseClient.auth.getSession().then(({ data }) => {
+        if (data.session) showAdminApp();
+      });
+    }
+  </script>
+</body>
+</html>
